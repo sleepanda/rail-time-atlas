@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="选择出发地，探索乘坐中国动车在不同时间内可以直达的车站。">
+  <title>动车时圈 · 中国动车可达地图</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="atlas.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+    <symbol id="train" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="15" rx="4"/><path d="M6 11h12M8 21l2-3m6 3-2-3M9 14.6h.01m6 0h.01"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="play-icon" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.7"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.6 6m-2.6-6V5m0 6h6"/></symbol>
+    <symbol id="target-icon" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="6"/></symbol>
+    <symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="./" aria-label="动车时圈首页">
+        <span class="brand-mark"><svg class="icon"><use href="#train"/></svg></span>
+        <span class="brand-name">动车时圈 <small>RAIL TIME ATLAS</small></span>
+      </a>
+      <button type="button" class="about-button" id="about-button"><svg class="icon"><use href="#info-icon"/></svg> 数据与口径</button>
+    </div>
+  </header>
+
+  <main class="wrapper">
+    <section class="intro" aria-labelledby="headline">
+      <div>
+        <div class="eyebrow"><span></span> 中国动车可达地图</div>
+        <h1 id="headline">几个小时，<em>能坐到哪？</em></h1>
+        <p>选一个出发地，拖动时间轴，看看动车能把你带到哪里。</p>
+      </div>
+      <div class="origin-control">
+        <label for="origin-search">出发城市或车站</label>
+        <div class="search-box">
+          <svg class="icon" aria-hidden="true"><use href="#pin"/></svg>
+          <input id="origin-search" type="text" role="combobox" aria-autocomplete="list" aria-controls="origin-options" aria-expanded="false" autocomplete="off" spellcheck="false" placeholder="输入城市、车站或拼音">
+          <button type="button" id="origin-toggle" aria-label="查找出发地"><svg class="icon"><use href="#search-icon"/></svg></button>
+        </div>
+        <div id="origin-options" role="listbox" hidden></div>
+        <div id="quick" class="quick" aria-label="常用出发城市"></div>
+        <div class="date-control">
+          <label for="journey-date">乘车日期</label>
+          <input type="date" id="journey-date">
+          <button type="button" id="all-dates" aria-pressed="false">不限日期</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="map-card" aria-label="动车可达地图和时间轴">
+        <div class="map-stage" id="map-stage">
+          <canvas id="map" aria-label="动车可达地图。车站与班次详情也可在相邻的可达车站列表中查看。">请使用支持 Canvas 的浏览器，或查看可达车站列表。</canvas>
+          <div class="map-caption">
+            <span class="map-kicker"><span></span> 出发地</span>
+            <strong id="map-origin">上海</strong>
+            <span class="map-sub" id="map-origin-detail"></span>
+          </div>
+          <div class="map-tools" aria-label="地图操作">
+            <button type="button" id="zoom-in" aria-label="放大">+</button>
+            <button type="button" id="zoom-out" aria-label="缩小">−</button>
+            <button type="button" id="fit-map" aria-label="适合当前可达范围" title="适合当前可达范围"><svg class="icon"><use href="#target-icon"/></svg></button>
+          </div>
+          <div class="map-key" aria-label="图例">
+            <span><i class="key-start"></i>出发站</span>
+            <span><i class="key-active"></i>时间内可达</span>
+            <span><i class="key-muted"></i>其他车站</span>
+          </div>
+          <div id="tooltip" class="tooltip" hidden></div>
+        </div>
+        <div class="timeline">
+          <div class="time-top">
+            <div class="time-copy"><label for="budget">最长乘车时间</label><output id="budget-value" for="budget"></output></div>
+            <div class="time-actions">
+              <button type="button" class="reset-button" id="reset" title="重置到 3 小时" aria-label="重置到 3 小时"><svg class="icon"><use href="#reset-icon"/></svg></button>
+              <button type="button" class="play-button" id="play"><svg class="icon"><use href="#play-icon"/></svg><span>播放</span></button>
+            </div>
+          </div>
+          <input type="range" id="budget" min="0" max="720" value="180" step="1">
+          <div class="ticks" id="ticks" aria-label="快速设置乘车时间"></div>
+        </div>
+      </section>
+
+      <aside class="results" aria-labelledby="results-title">
+        <div class="results-top">
+          <div class="result-heading"><h2 id="results-title">可达车站</h2><span class="mode">直达</span></div>
+          <div class="total" aria-live="polite" aria-atomic="true"><strong id="total">—</strong><span> 个车站</span></div>
+          <p id="results-summary">按最短直达乘车时间排序</p>
+          <div class="filter" id="destination-filter">
+            <svg class="icon" aria-hidden="true"><use href="#search-icon"/></svg>
+            <input type="search" id="filter" aria-label="筛选可达车站" placeholder="筛选可达车站">
+          </div>
+        </div>
+        <div class="result-list" id="result-list"></div>
+        <section class="detail" id="detail" aria-label="班次详情" hidden></section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span id="coverage"></span>
+      <span>车次与开行日期请以 <a href="https://www.12306.cn/" target="_blank" rel="noopener">铁路 12306</a> 为准</span>
+    </footer>
+  </main>
+
+  <dialog id="about">
+    <div class="dialog-head"><h2>数据与口径</h2><form method="dialog"><button type="submit" aria-label="关闭"><svg class="icon"><use href="#close-icon"/></svg></button></form></div>
+    <p id="about-coverage"></p>
+    <p>乘车日期按北京时间和上车站的发车日期计算。选择「不限日期」时，会在所有收录日期中找最快的直达班次。选择城市时，会同时计算该城市已归并的车站。</p>
+    <p>乘车时间从出发站发车算到目的站到达，包含沿途停站。不计候车、进站和市内交通。</p>
+    <p>地图用停靠站连线示意行程。绿色标记对应可达车站，部分车站坐标由上游数据估算。</p>
+    <ul>
+      <li>时刻表与坐标来自 <a id="release-link" target="_blank" rel="noopener">wensimehrp / Chinese Railway GTFS</a>，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 署名。已筛选动车班次、合并同名同坐标站码，并归正跨午夜日期偏移。</li>
+      <li>海岸线基于 <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/" target="_blank" rel="noopener">Natural Earth</a> 公共领域数据，已裁切和简化。</li>
+    </ul>
+  </dialog>
+</body>
+</html>
